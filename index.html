@@ -4,12 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120e2c">
-<meta name="version" content="4.8">
+<meta name="version" content="4.9">
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.8 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.9 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.9: REAL-TIME live-follow page drag — the page itself tilts in 3D under
+   the mouse/finger WHILE dragging (mousedown/mousemove/mouseup AND
+   touchstart/touchmove/touchend): forward drag rotates 0→-75deg around the
+   left spine, backward drag tugs 0→+28deg around the right edge, with a soft
+   shadow sheen. Release far (|dx|≥36 or fast flick) → smooth 3D flip + paper
+   rustle; release short → springs flat in 0.25s. cursor:grab / grabbing.
+   playRustle() is now ~3× louder (warm swoosh + soft snap, 0.36s, compressor)
+   and the AudioContext is unlocked on the very first mousedown/touchstart/
+   keydown so the page-turn sound always plays. Visible badge (v4.9).
    v4.8: quiz page has ONE big centred answer button (🐿️🦕 Tori & Dino) — the
    wrong cat answer button and its dead wrong-answer JS/CSS are gone;
    tapping it shows the Golden Reader Star reward + Read the Story Again.
@@ -116,15 +125,19 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
   padding:0 0 calc(6px + env(safe-area-inset-bottom));
   perspective:1400px;transform-style:preserve-3d;
   -webkit-user-select:none;user-select:none}
-.page{display:none;transform-style:preserve-3d}
+.page{display:none;transform-style:preserve-3d;touch-action:pan-y}
 .page.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+/* v4.9: the active page is grabbable — live drag tilts it right under the cursor */
+.page.on{cursor:grab}
+body.dragging{cursor:grabbing !important}
+body.dragging *{cursor:grabbing !important}
 #scenes{display:contents}   /* scene pages are direct flex items of main */
 
 /* ── v4.4: real 3D hardcover page-turn flip ──────────────────── */
 .page.flip-out,.page.flip-enter{transform-origin:left center;backface-visibility:hidden;will-change:transform}
 .page.flip-out{
   position:absolute;left:0;right:0;top:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:30;
-  transform:rotateY(0deg);transition:transform .55s cubic-bezier(.42,.05,.28,1);
+  transform:rotateY(var(--flip-from,0deg));transition:transform .55s cubic-bezier(.42,.05,.28,1);
   background:radial-gradient(140% 90% at 50% -10%,#2b2058 0%,#191141 42%,#0d0a22 100%);
   box-shadow:14px 0 34px rgba(0,0,0,.45);border-radius:0 22px 22px 0;
 }
@@ -135,7 +148,7 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
 }
 .page.flip-under{position:relative;z-index:10}
 .page.flip-enter{
-  position:relative;z-index:30;transform:rotateY(-85deg);
+  position:relative;z-index:30;transform:rotateY(var(--flip-from,-85deg));
   transition:transform .55s cubic-bezier(.42,.05,.28,1);
   box-shadow:14px 0 34px rgba(0,0,0,.45);
 }
@@ -150,6 +163,23 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
 .page.flip-out.flip-run::after{opacity:1}
 .page.flip-enter::after{opacity:1}
 .page.flip-enter.flip-run::after{opacity:0}
+
+/* ── v4.9: REAL-TIME live-follow drag tilt ────────────────────
+   While the mouse button / finger is held down the active page peels up in
+   3D right under the pointer (inline rotateY set on every move, no CSS
+   transition) and a soft shadow sheen follows the tilt. On release the inline
+   styles are always cleared: far → 3D flip; short → .springing brings it flat
+   in 0.25s. */
+.page.dragging{transition:none !important;will-change:transform;position:relative;z-index:40}
+.page.dragging::after{
+  content:"";position:absolute;inset:0;z-index:60;pointer-events:none;border-radius:inherit;
+  background:
+    linear-gradient(to right,rgba(8,5,20,.66) 0%,rgba(8,5,20,.40) 10%,rgba(8,5,20,.15) 30%,rgba(8,5,20,.04) 52%,rgba(8,5,20,0) 72%),
+    linear-gradient(to right,rgba(255,244,208,.34) 0%,rgba(255,244,208,0) 5%);
+  opacity:var(--drag-sh,0);transform:scaleX(var(--drag-dir,1));transition:none;
+}
+.page.springing{transition:transform .25s cubic-bezier(.25,.8,.3,1.06) !important}
+.page.springing::after{opacity:0 !important;transition:opacity .25s ease !important}
 
 /* ── GIANT edge-to-edge picture — tap the picture itself to read ── */
 .hero{position:relative;width:100%;background:#000;overflow:hidden;flex:99 1 auto;
@@ -432,6 +462,7 @@ h1{
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.001s !important;animation-iteration-count:1 !important}
   .page.flip-out,.page.flip-enter{transition:none !important}
+  .page.dragging{transition:none !important}
 }
 </style>
 </head>
@@ -463,7 +494,7 @@ h1{
       <h1>The Lost<br>Star Piece</h1>
       <div class="csub">A funny read-along storybook</div>
       <button class="bigstart" id="start" data-act="start">▶ Start the Story</button>
-      <p class="hint">5 scenes · 35 funny lines · read-along voices <span class="ver" id="ver">v4.8</span></p>
+      <p class="hint">5 scenes · 35 funny lines · read-along voices <span class="ver" id="ver">v4.9</span></p>
     </div>
   </section>
 
@@ -796,9 +827,13 @@ function ting(){
 }
 
 /* ─────────── v4.4 paper-turn rustle (WebAudio, 0 extra files) ───────────
-   A gentle 0.28s filtered-noise page flip. The ♪ toggle is the sound switch:
-   turning music off mutes the rustle too (default load keeps the rustle on). */
-let actx = null, noiseBuf = null;
+   v4.9: CLEARLY AUDIBLE page-turn sound — a warm crisp paper swoosh (bandpass
+   2300→520 Hz) plus a tiny soft paper snap (3.4 kHz band), ~3× the old gain
+   (peak 0.30), 0.36s, through a gentle compressor so it never clips or sounds
+   harsh. The ♪ toggle is the sound switch (turning music off mutes the rustle
+   too; default load keeps it on). The AudioContext is created/resumed on the
+   very first mousedown / touchstart / keydown so the first flip always sounds. */
+let actx = null, noiseBuf = null, rustleComp = null;
 function audioCtx(){
   try{
     if(!actx){
@@ -815,24 +850,47 @@ function playRustle(){
   const c = audioCtx(); if(!c) return;
   try{
     if(!noiseBuf){
-      const len = Math.floor(c.sampleRate * 0.30);
+      const len = Math.floor(c.sampleRate * 0.55);
       noiseBuf = c.createBuffer(1, len, c.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     }
+    if(!rustleComp){
+      rustleComp = c.createDynamicsCompressor();
+      if(rustleComp.threshold) rustleComp.threshold.value = -8;
+      if(rustleComp.knee) rustleComp.knee.value = 8;
+      if(rustleComp.ratio) rustleComp.ratio.value = 6;
+      if(rustleComp.attack) rustleComp.attack.value = 0.003;
+      if(rustleComp.release) rustleComp.release.value = 0.18;
+      rustleComp.connect(c.destination);
+    }
     const t = c.currentTime;
+    /* layer 1: warm paper swoosh, 0.36s, peak 0.30 (v4.8 was 0.09) */
     const src = c.createBufferSource(); src.buffer = noiseBuf;
-    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.85;
-    bp.frequency.setValueAtTime(1900, t);
-    bp.frequency.exponentialRampToValueAtTime(520, t + 0.26);
-    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+    src.playbackRate.value = 1.2;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.8;
+    bp.frequency.setValueAtTime(2300, t);
+    bp.frequency.exponentialRampToValueAtTime(520, t + 0.30);
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
     const g = c.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(0.09, t + 0.035);
-    g.gain.exponentialRampToValueAtTime(0.045, t + 0.12);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
-    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(c.destination);
-    src.start(t); src.stop(t + 0.29);
+    g.gain.exponentialRampToValueAtTime(0.30, t + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.17, t + 0.13);
+    g.gain.exponentialRampToValueAtTime(0.075, t + 0.24);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(rustleComp);
+    src.start(t); src.stop(t + 0.37);
+    /* layer 2: soft crisp paper snap at ~55ms, tiny 60ms tick */
+    const ssrc = c.createBufferSource(); ssrc.buffer = noiseBuf;
+    ssrc.playbackRate.value = 1.5;
+    const sbp = c.createBiquadFilter(); sbp.type = 'bandpass'; sbp.Q.value = 1.1; sbp.frequency.value = 3400;
+    const sg = c.createGain();
+    const ts = t + 0.055;
+    sg.gain.setValueAtTime(0.0001, ts);
+    sg.gain.exponentialRampToValueAtTime(0.16, ts + 0.008);
+    sg.gain.exponentialRampToValueAtTime(0.0001, ts + 0.06);
+    ssrc.connect(sbp); sbp.connect(sg); sg.connect(rustleComp);
+    ssrc.start(ts); ssrc.stop(ts + 0.07);
   }catch(e){}
 }
 
@@ -1052,7 +1110,9 @@ function enterPage(i){
   try{ if(document.scrollingElement) document.scrollingElement.scrollTop = 0; }catch(e){}
 }
 
-/* ─────────── v4.4: 3D hardcover page-turn flip ─────────── */
+/* ─────────── v4.4: 3D hardcover page-turn flip ───────────
+   v4.9: flipTo takes an optional fromDeg so a live-dragged page continues
+   its 3D arc from the exact angle it was tilted at on release. */
 let turning = false, flipTimer = 0, flipCtx = null;
 function prefersReduced(){
   try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
@@ -1064,9 +1124,17 @@ function cancelFlip(){
   const mainEl = document.getElementById('main');
   if(mainEl) mainEl.classList.remove('turning','turn-fwd','turn-back');
   document.body.classList.remove('turning');
-  document.querySelectorAll('.page').forEach(p=>p.classList.remove('flip-out','flip-behind','flip-under','flip-enter','flip-run'));
+  document.querySelectorAll('.page').forEach(p=>{
+    p.classList.remove('flip-out','flip-behind','flip-under','flip-enter','flip-run');
+    try{ p.style.removeProperty('--flip-from'); }catch(e){}
+  });
+  /* v4.9: a live drag never survives a page reset */
+  if(liveEl) clearLiveStyles(liveEl);
+  liveEl = null; liveDeg = 0;
+  if(liveTimer){ clearTimeout(liveTimer); liveTimer = 0; }
+  document.body.classList.remove('dragging');
 }
-function flipTo(to, dir){
+function flipTo(to, dir, fromDeg){
   const from = state.page;
   const oldPage = pages[from], newPage = pages[to];
   if(!oldPage || !newPage){ go(to); return; }
@@ -1086,18 +1154,21 @@ function flipTo(to, dir){
     newPage.classList.add('on', 'flip-enter');
     flippedEl = newPage;
   }
+  if(fromDeg != null && isFinite(fromDeg)){
+    try{ flippedEl.style.setProperty('--flip-from', Number(fromDeg).toFixed(2) + 'deg'); }catch(e){}
+  }
   enterPage(to);
   /* two frames so the start pose is painted before the transition runs */
   requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ if(turning) flippedEl.classList.add('flip-run'); }); });
   flipTimer = setTimeout(()=>{ if(turning) cancelFlip(); }, 620);
 }
-function turnPage(dir){
+function turnPage(dir, fromDeg){
   if(turning || state.bedtime) return false;
   const to = state.page + dir;
   if(to < 0 || to >= PAGES) return false;
   playRustle();
   if(prefersReduced()){ go(to); return true; }
-  flipTo(to, dir);
+  flipTo(to, dir, fromDeg);
   return true;
 }
 function go(i){
@@ -1158,13 +1229,14 @@ document.addEventListener('click', e=>{
      trailing synthetic click (which may hit a different element now that the
      page changed, e.g. the cover picture that just opened Scene 1). */
   if(Date.now() < suppressClickUntil) return;
-  if(state.sfxOn) audioCtx();   /* unlock WebAudio for the page rustle */
+  audioCtx();   /* v4.9: unlock WebAudio on the very first click for the page rustle */
   lastTap = {x:e.clientX, y:e.clientY, t:Date.now()};
   const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if(!el || el.disabled) return;
   act(el);
 });
 document.addEventListener('keydown', e=>{
+  audioCtx();   /* v4.9: unlock WebAudio on the very first key press */
   /* v4.6: keyboard page turns — ArrowRight/PageDown next, ArrowLeft/PageUp back */
   if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowLeft' || e.key === 'PageUp'){
     if(e.ctrlKey || e.metaKey || e.altKey) return;   /* leave browser shortcuts alone */
@@ -1174,7 +1246,6 @@ document.addEventListener('keydown', e=>{
     if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
     e.preventDefault();
     if(e.repeat) return;
-    if(state.sfxOn) audioCtx();   /* unlock WebAudio for the page rustle */
     turnPage((e.key === 'ArrowRight' || e.key === 'PageDown') ? 1 : -1);
     return;
   }
@@ -1185,20 +1256,133 @@ document.addEventListener('keydown', e=>{
   act(el);
 });
 
+/* ─────────── v4.9: REAL-TIME live-follow drag tilt ───────────
+   While the mouse button / finger is held down on the active page (outside
+   the controls), the page itself peels up in 3D right under the pointer:
+   drag left → rotateY 0→-75deg around the left spine (forward), drag right →
+   rotateY 0→+28deg around the right edge (backward tug), with a soft shadow
+   sheen (--drag-sh / --drag-dir feed the ::after overlay). On release far
+   enough (|dx| ≥ 36px or a fast flick) the 3D flip finishes from the exact
+   dragged angle + paper rustle; a short release springs the page flat again
+   in 0.25s. Inline styles are always cleaned up so nothing ever stays tilted. */
+let liveEl = null, liveDeg = 0, liveTimer = 0;
+const LIVE_FWD_MAX = 75, LIVE_BACK_MAX = 28;
+const DRAG_LIVE_MIN = 5, TOUCH_LIVE_MIN = 8;
+const MOUSE_DRAG_MIN = 36, MOUSE_DRAG_RATIO = 1.15;
+const FLICK_MIN = 24, FLICK_V = 0.6;
+const DRAG_IGNORE_SEL = 'header, #top, button, .ans, #nav .edge, a, input, textarea, select';
+function dragIgnored(t){
+  try{ return !!(t && t.closest && t.closest(DRAG_IGNORE_SEL)); }catch(err){ return false; }
+}
+function liveRange(){ return Math.max(80, Math.min(window.innerWidth * 0.65, 520)); }
+function liveAngleFor(dx){
+  const f = Math.min(1, Math.abs(dx) / liveRange());
+  if(dx < 0) return {deg: -LIVE_FWD_MAX * f, frac: f, dir: 1};
+  return {deg: LIVE_BACK_MAX * f, frac: f, dir: -1};
+}
+function clearLiveStyles(p){
+  if(!p) return;
+  try{
+    p.classList.remove('dragging','springing');
+    p.style.transform = '';
+    p.style.transition = '';
+    p.style.transformOrigin = '';
+    p.style.removeProperty('--drag-sh');
+    p.style.removeProperty('--drag-dir');
+  }catch(e){}
+}
+function applyLiveTilt(dx){
+  if(turning || state.bedtime) return;
+  const p = pages[state.page];
+  if(!p || !p.classList.contains('on')) return;
+  if(liveTimer){ clearTimeout(liveTimer); liveTimer = 0; }
+  if(liveEl && liveEl !== p) clearLiveStyles(liveEl);
+  liveEl = p;
+  const a = liveAngleFor(dx);
+  liveDeg = a.deg;
+  p.classList.remove('springing');
+  p.classList.add('dragging');
+  p.style.transition = 'none';
+  p.style.transformOrigin = (a.deg < 0 ? 'left' : 'right') + ' center';
+  p.style.transform = 'rotateY(' + a.deg.toFixed(2) + 'deg)';
+  p.style.setProperty('--drag-sh', a.frac.toFixed(3));
+  p.style.setProperty('--drag-dir', String(a.dir));
+  document.body.classList.add('dragging');
+}
+function liveSpringBack(){
+  if(liveTimer){ clearTimeout(liveTimer); liveTimer = 0; }
+  const p = liveEl;
+  liveEl = null; liveDeg = 0;
+  document.body.classList.remove('dragging');
+  if(!p) return;
+  if(prefersReduced()){ clearLiveStyles(p); return; }
+  p.classList.add('springing');                 /* .springing overrides the dragging none-transition */
+  p.style.transform = 'rotateY(0deg)';          /* spring flat in 0.25s */
+  liveTimer = setTimeout(()=>{ liveTimer = 0; clearLiveStyles(p); }, 280);
+}
+function liveFinish(dir, fromDeg){
+  if(liveTimer){ clearTimeout(liveTimer); liveTimer = 0; }
+  const p = liveEl;
+  liveEl = null; liveDeg = 0;
+  document.body.classList.remove('dragging');
+  if(p) clearLiveStyles(p);
+  return turnPage(dir, fromDeg == null ? null : fromDeg);
+}
+function dragRelease(dx, dy, flick){
+  if(!liveEl) return;
+  const horiz = Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO;
+  const dir = dx < 0 ? 1 : -1;
+  const to = state.page + dir;
+  const valid = horiz && to >= 0 && to < PAGES;
+  const far = Math.abs(dx) >= MOUSE_DRAG_MIN || (flick && Math.abs(dx) >= FLICK_MIN);
+  if(valid && far){
+    /* forward continues from the exact dragged angle; backward uses the spine swing */
+    liveFinish(dir, dir > 0 ? Math.min(0, liveDeg) : null);
+  } else {
+    liveSpringBack();
+  }
+}
+
 /* Touch: act SYNCHRONOUSLY inside touchend. Android WebView only lets
    audio.play() start inside the user-gesture stack; a setTimeout (even 320 ms)
    drops out of it and audio is silently blocked (NotAllowedError). The
    synthetic click that follows is ignored via suppressClickUntil (the page may
-   have changed under the finger) and the 450 ms _actedAt debounce. */
+   have changed under the finger) and the 450 ms _actedAt debounce.
+   v4.9: touchmove feeds the same live 3D tilt, and touchend finishes or
+   springs back exactly like the mouse. */
 let touchStart = null;
 let suppressClickUntil = 0;
 document.addEventListener('touchstart', e=>{
   const t = e.changedTouches && e.changedTouches[0];
   if(!t) return;
-  if(state.sfxOn) audioCtx();   /* unlock WebAudio inside the gesture stack */
-  touchStart = {x:t.clientX, y:t.clientY, t:Date.now(), target:e.target};
+  audioCtx();   /* v4.9: unlock WebAudio on the very first touch */
+  touchStart = {x:t.clientX, y:t.clientY, px:t.clientX, pt:performance.now(), vx:0, max:0,
+                t:Date.now(), target:e.target, live:false, vertical:false, ignored:dragIgnored(e.target)};
 }, {passive:true});
-document.addEventListener('touchcancel', ()=>{ touchStart = null; }, {passive:true});
+document.addEventListener('touchmove', e=>{
+  const st = touchStart; if(!st) return;
+  const t = e.changedTouches && e.changedTouches[0]; if(!t) return;
+  if(e.touches && e.touches.length > 1) return;
+  const dx = t.clientX - st.x, dy = t.clientY - st.y;
+  const now = performance.now();
+  const dt = now - st.pt;
+  if(dt > 0 && dt < 200) st.vx = (t.clientX - st.px) / dt;
+  if(dt > 0){ st.px = t.clientX; st.pt = now; }
+  st.max = Math.max(st.max, Math.abs(dx), Math.abs(dy));
+  if(st.ignored || state.bedtime || turning) return;
+  if(!st.live){
+    if(st.vertical) return;
+    if(Math.abs(dx) < TOUCH_LIVE_MIN && Math.abs(dy) < TOUCH_LIVE_MIN) return;
+    if(Math.abs(dx) <= Math.abs(dy) * MOUSE_DRAG_RATIO){ st.vertical = true; return; }
+    st.live = true;
+  }
+  if(e.cancelable){ try{ e.preventDefault(); }catch(err){} }
+  applyLiveTilt(dx);
+}, {passive:false});
+document.addEventListener('touchcancel', ()=>{
+  const st = touchStart; touchStart = null;
+  if(st && st.live){ liveSpringBack(); suppressClickUntil = Date.now() + 500; }
+}, {passive:true});
 document.addEventListener('touchend', e=>{
   const st = touchStart; touchStart = null;
   const t = e.changedTouches && e.changedTouches[0];
@@ -1206,10 +1390,23 @@ document.addEventListener('touchend', e=>{
   if(e.touches && e.touches.length > 0) return;   /* still another finger down */
   const dx = t.clientX - st.x, dy = t.clientY - st.y;
   const dt = Date.now() - st.t;
+  const now = performance.now();
+  st.max = Math.max(st.max, Math.abs(dx), Math.abs(dy));
+  if(st.live){
+    if(st.max <= 24 && Math.abs(dx) <= 24 && Math.abs(dy) <= 24){
+      /* tiny wobble during a tap: spring flat and still treat it as a tap */
+      liveSpringBack();
+    } else {
+      suppressClickUntil = Date.now() + 800;
+      const flick = Math.abs(dx) >= FLICK_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO
+                 && (now - st.pt) < 120 && st.vx * dx > 0 && Math.abs(st.vx) >= FLICK_V;
+      dragRelease(dx, dy, flick);
+      return;
+    }
+  }
   if(dt > 1200 || Math.abs(dx) > 26 || Math.abs(dy) > 26){
-    /* v4.4: a full horizontal swipe/drag across the page turns it —
-       and NEVER triggers reading aloud */
-    if(dt < 900 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5){
+    /* a big swipe that never went live (vertical, on a control, or while a flip runs) */
+    if(!st.ignored && !turning && dt < 900 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5){
       suppressClickUntil = Date.now() + 800;
       turnPage(dx < 0 ? 1 : -1);
     }
@@ -1229,55 +1426,72 @@ document.addEventListener('touchend', e=>{
   act(el);
 }, {passive:true});
 
-/* PC mouse drag-to-flip (v4.8): press the primary button ANYWHERE — on the
-   picture, on the story text, or on the dark outer margin — drag ≥36px mostly
-   horizontally (|dx| > |dy| * 1.15) → same 3D flip + paper rustle as a phone
-   swipe. No time limit: even a slow 3-second drag flips. mousedown is on
-   document, mousemove/mouseup on window, so the drag keeps tracking even when
-   the pointer leaves the page box — the old mouseleave cancel is gone; only
-   window blur cancels a drag. mousedown calls preventDefault() outside
-   buttons/controls so Edge/Chrome never start a native ghost image/text drag
-   (which swallowed mouseup). A plain click (<12px movement) still falls
-   through to the click handler and reads aloud. The trailing click after any
-   drag ≥12px is suppressed so a short or vertical drag never starts reading
-   by accident. Controls (header buttons, answers, the corner ‹ › arrows) are
-   ignored so their own clicks still work. */
+/* PC mouse drag (v4.9): press the primary button ANYWHERE outside the controls
+   and drag — the page tilts LIVE under the cursor on every mousemove. No time
+   limit: even a slow 3-second drag tilts and flips. mousedown is on document,
+   mousemove/mouseup on window, so tracking continues outside the page box;
+   only window blur cancels a drag (and springs it flat). mousedown calls
+   preventDefault() outside buttons/controls so Edge/Chrome never start a
+   native ghost image/text drag (which swallowed mouseup). A plain click
+   (movement < 10px) still falls through to the click handler and reads aloud. */
 let mouseStart = null;
-const MOUSE_DRAG_MIN = 36, MOUSE_DRAG_RATIO = 1.15;
-const DRAG_IGNORE_SEL = 'header, #top, button, .ans, #nav .edge, a, input, textarea, select';
-function dragIgnored(t){
-  try{ return !!(t && t.closest && t.closest(DRAG_IGNORE_SEL)); }catch(err){ return false; }
-}
 document.addEventListener('mousedown', e=>{
   if(e.button !== 0) return;                 /* primary button only */
   if(state.bedtime) return;                  /* let the bedtime curtain wake on click */
   const ignored = dragIgnored(e.target);
   if(!ignored) e.preventDefault();           /* v4.8: no native ghost-drag → mouseup always fires */
-  if(state.sfxOn) audioCtx();                /* unlock WebAudio inside the gesture stack */
-  mouseStart = {x:e.clientX, y:e.clientY, moved:false, ignored};
+  audioCtx();                                /* v4.9: unlock WebAudio on the very first press */
+  mouseStart = {x:e.clientX, y:e.clientY, px:e.clientX, pt:performance.now(), vx:0, max:0,
+                moved:false, ignored, live:false, vertical:false};
 });
 window.addEventListener('mousemove', e=>{
-  if(!mouseStart) return;
-  if(Math.abs(e.clientX - mouseStart.x) >= 12 || Math.abs(e.clientY - mouseStart.y) >= 12) mouseStart.moved = true;
+  const st = mouseStart; if(!st) return;
+  const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  if(Math.abs(dx) >= 12 || Math.abs(dy) >= 12) st.moved = true;
+  const now = performance.now();
+  const dt = now - st.pt;
+  if(dt > 0 && dt < 200) st.vx = (e.clientX - st.px) / dt;
+  if(dt > 0){ st.px = e.clientX; st.pt = now; }
+  st.max = Math.max(st.max, Math.abs(dx), Math.abs(dy));
+  if(st.ignored || turning) return;
+  if(!st.live){
+    if(st.vertical) return;
+    if(Math.abs(dx) < DRAG_LIVE_MIN && Math.abs(dy) < DRAG_LIVE_MIN) return;
+    if(Math.abs(dx) <= Math.abs(dy) * MOUSE_DRAG_RATIO){ st.vertical = true; return; }
+    st.live = true;
+  }
+  applyLiveTilt(dx);
 });
 window.addEventListener('mouseup', e=>{
   const st = mouseStart; mouseStart = null;
   if(!st || e.button !== 0) return;
   const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  const now = performance.now();
   if(st.ignored){                              /* drags on controls/buttons never turn the page */
     if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12) suppressClickUntil = Date.now() + 300;
     return;
   }
-  if(Math.abs(dx) >= MOUSE_DRAG_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO){
+  st.max = Math.max(st.max, Math.abs(dx), Math.abs(dy));
+  if(st.live){
+    if(st.max < 10){
+      /* a click with a tiny wobble: spring flat, keep the click (reads aloud) */
+      liveSpringBack();
+      return;
+    }
     suppressClickUntil = Date.now() + 500;   /* drag must NOT trigger reading */
-    turnPage(dx < 0 ? 1 : -1);
+    const flick = Math.abs(dx) >= FLICK_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO
+               && (now - st.pt) < 120 && st.vx * dx > 0 && Math.abs(st.vx) >= FLICK_V;
+    dragRelease(dx, dy, flick);
     return;
   }
   if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12){
     suppressClickUntil = Date.now() + 300;   /* a drag that didn't flip is not a tap */
   }
 });
-window.addEventListener('blur', ()=>{ mouseStart = null; });
+window.addEventListener('blur', ()=>{
+  mouseStart = null;
+  if(liveEl) liveSpringBack();
+});
 
 /* ─────────── start ─────────── */
 (function init(){
