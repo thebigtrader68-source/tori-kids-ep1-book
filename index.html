@@ -4,11 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120e2c">
+<meta name="version" content="4.7">
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.6 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.7 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.7: PC / wide-screen desktop full-screen 2-page hardcover spread — the
+   spread fills ~92vw (max 1380px) and is centred vertically: HUGE picture
+   page (flex 1.35, height min(74vh,680px)) + BIG cream story page (flex 1,
+   sentence clamp(28px,2.6vw,40px), readable prev/next). Cover & quiz use the
+   same centred spread. Top bar stays 100% inside the viewport. Mouse drag-to-
+   flip works ANYWHERE (picture, text, or the dark outer margin): mousedown /
+   mousemove / mouseup on document+window, |dx|≥48px, |dx|>|dy|*1.25, dt<1.2s
+   → same 3D flip + paper rustle. Visible cache-bust version badge (v4.7).
    v4.6: PC mouse drag-to-flip (mousedown/mousemove/mouseup, primary button
    only, ≥56px horizontal) with the same 3D flip + paper rustle as a phone
    swipe, plus keyboard page turns (ArrowRight / PageDown next, ArrowLeft /
@@ -47,6 +56,7 @@ body{
   font-family:Pretendard,system-ui,-apple-system,"Malgun Gothic",sans-serif;
   color:#fff;
   background:radial-gradient(140% 90% at 50% -10%, #2b2058 0%, #191141 42%, #0d0a22 100%);
+  -webkit-user-select:none;user-select:none;-webkit-user-drag:none;
 }
 button,[data-act]{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
 button{font:inherit;color:inherit}
@@ -71,10 +81,11 @@ img,video{pointer-events:none;-webkit-user-drag:none;user-select:none}
 @keyframes twinkle{from{opacity:.4}to{opacity:.9}}
 
 /* ── one slim top bar (normal flow, never over content) ──────── */
-header{
+header,#top{
   flex:none;position:relative;z-index:20;display:flex;align-items:center;gap:5px;
-  width:100%;max-width:1180px;margin:0 auto;
-  padding:calc(4px + env(safe-area-inset-top)) 6px 4px;
+  box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;
+  padding:calc(4px + env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) 4px max(6px, env(safe-area-inset-left));
+  min-width:0;
 }
 .dots{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:0}
 .dot{flex:0 1 30px;min-width:0;height:44px;display:flex;align-items:center;justify-content:center}
@@ -96,7 +107,8 @@ header{
 /* ── pages (flex column fills 100dvh — no empty void below buttons) ── */
 main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;
   padding:0 0 calc(6px + env(safe-area-inset-bottom));
-  perspective:1400px;transform-style:preserve-3d}
+  perspective:1400px;transform-style:preserve-3d;
+  -webkit-user-select:none;user-select:none}
 .page{display:none;transform-style:preserve-3d}
 .page.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 #scenes{display:contents}   /* scene pages are direct flex items of main */
@@ -308,22 +320,109 @@ h1{
 @keyframes burstout{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}
   100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
 
-/* ── wide screens (tablet / unfolded phone / desktop) ────────── */
+/* ── v4.7: wide screens (tablet / unfolded phone / desktop) ────────
+   Full-screen 2-page hardcover spread, centred vertically: the picture
+   page on the left, the big cream story page on the right. The spread
+   fills ~92vw (max 1380px) and every page fills 100dvh − the 64px bar. */
 @media (min-width:900px){
-  .page.scene.on{
-    display:grid;grid-template-columns:minmax(0,1.25fr) minmax(380px,.8fr);
-    gap:20px;max-width:1180px;margin:0 auto;align-items:start;align-content:start;padding:0 10px;
+  header,#top{max-width:1380px;padding:10px max(18px, env(safe-area-inset-right)) 10px max(18px, env(safe-area-inset-left))}
+  main{padding-bottom:0}
+  .page.on{
+    flex:1 1 auto;min-height:0;height:calc(100dvh - 64px);
+    justify-content:center;align-items:center;
   }
-  .page.scene .hero{grid-row:1 / span 2;aspect-ratio:4/3;min-height:0;max-height:none;
-    border-radius:22px;border:3px solid rgba(255,207,77,.55)}
-  .page.scene .book{margin:0;flex:0 0 auto;justify-content:flex-start;padding-bottom:9px}
-  .page.scene.flip-out,.page.scene.flip-behind{max-width:1180px;margin:0 auto}
-  #nav{padding-left:18px;padding-right:18px}
+  /* scenes 1–5: open 2-page hardcover spread */
+  .page.scene.on{
+    flex-direction:row;align-items:center;justify-content:center;
+    gap:22px;width:min(92vw,1380px);max-width:1380px;margin:0 auto;padding:0 0 8px;
+  }
+  .page.scene .hero{
+    flex:1.35 1 0;min-width:0;width:auto;aspect-ratio:auto;
+    height:min(74vh,680px);min-height:0;max-height:none;
+    border-radius:26px;border:3px solid rgba(255,207,77,.6);
+    box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 46px rgba(255,190,80,.14);
+  }
+  .page.scene .book{
+    flex:1 1 0;min-width:0;
+    height:min(74vh,680px);min-height:0;max-height:none;
+    margin:0;padding:26px clamp(22px,2.5vw,46px) 30px;
+    border-radius:26px;justify-content:center;
+    background:linear-gradient(90deg,rgba(122,82,20,.20) 0,rgba(122,82,20,.06) 14px,rgba(255,255,255,0) 48px),linear-gradient(180deg,#fffdf7,#fbecc4);
+    box-shadow:0 0 0 3px rgba(255,207,77,.7),0 26px 60px rgba(0,0,0,.55);
+  }
+  .page.scene .booktop{gap:12px}
+  .page.scene .scenetitle{font-size:clamp(18px,1.5vw,24px);line-height:1.2}
+  .page.scene .counter{font-size:clamp(14px,1.15vw,18px);padding:2px 12px}
+  .page.scene .prev,.page.scene .next{
+    white-space:normal;overflow:visible;text-overflow:clip;
+    font-size:clamp(16px,1.55vw,23px);line-height:1.34;font-weight:700;
+    color:#7a6648;min-height:0;
+  }
+  .page.scene .prev{margin-top:clamp(8px,1.6vh,18px);opacity:.76}
+  .page.scene .next{margin-top:clamp(8px,1.6vh,18px);opacity:.68}
+  .page.scene .active{margin:clamp(10px,2vh,24px) 0;min-height:0}
+  .page.scene .who{font-size:clamp(19px,1.7vw,27px);margin-bottom:4px}
+  .page.scene .sentence{font-size:clamp(28px,2.6vw,40px);line-height:1.24;letter-spacing:-.3px}
+  .page.scene .tappill{font-size:18px;padding:6px 18px;bottom:16px}
+  /* flip layers keep the same centred spread */
+  .page.flip-out,.page.flip-behind{bottom:0}
+  #nav{padding:0 14px 6px;align-items:flex-end}
   #nav .dogear{display:none}
-  .hero.coverhero{aspect-ratio:16/8;max-height:520px}
-  .coverbody{padding-top:18px}
-  h1{font-size:60px}
+
+  /* cover: picture page on the left + golden title on the right */
+  #page-0.on{
+    flex-direction:row;justify-content:center;align-items:center;
+    gap:22px;width:min(92vw,1380px);max-width:1380px;margin:0 auto;padding:0 0 8px;
+  }
+  .hero.coverhero{
+    flex:1.35 1 0;min-width:0;width:auto;aspect-ratio:auto;
+    height:min(74vh,680px);min-height:0;max-height:none;
+    border-radius:26px;border:3px solid rgba(255,207,77,.6);
+    box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 46px rgba(255,190,80,.14);
+  }
+  #page-0 .coverbody{
+    flex:1 1 0;min-width:0;max-width:none;margin:0;padding:0 clamp(6px,1.6vw,24px);
+    text-align:center;justify-content:center;
+  }
+  .kicker{font-size:clamp(18px,1.7vw,24px)}
+  h1{font-size:clamp(46px,4.9vw,84px);line-height:.98}
+  .csub{font-size:clamp(19px,1.8vw,26px);margin-top:8px}
+  .bigstart{width:min(100%,460px);margin:18px auto 0;min-height:86px;font-size:clamp(28px,2.6vw,36px);border-radius:26px}
+  .hint{font-size:clamp(16px,1.45vw,21px);margin-top:12px}
+
+  /* quiz: picture page on the left + cream quiz page on the right */
+  #page-6.on{
+    flex-direction:row;justify-content:center;align-items:center;
+    gap:22px;width:min(92vw,1380px);max-width:1380px;margin:0 auto;padding:0 0 8px;
+  }
+  .hero.quizhero{
+    flex:1.35 1 0;min-width:0;width:auto;aspect-ratio:auto;
+    height:min(74vh,680px);min-height:0;max-height:none;
+    border-radius:26px;border:3px solid rgba(255,207,77,.6);
+    box-shadow:0 26px 60px rgba(0,0,0,.55),0 0 46px rgba(255,190,80,.14);
+  }
+  #page-6 .quizwrap{
+    flex:1 1 0;min-width:0;max-width:none;margin:0;
+    height:min(74vh,680px);min-height:0;
+    display:flex;flex-direction:column;justify-content:center;
+    padding:26px clamp(22px,2.5vw,46px) 30px;border-radius:26px;
+    background:linear-gradient(90deg,rgba(122,82,20,.20) 0,rgba(122,82,20,.06) 14px,rgba(255,255,255,0) 48px),linear-gradient(180deg,#fffdf7,#fbecc4);
+    box-shadow:0 0 0 3px rgba(255,207,77,.7),0 26px 60px rgba(0,0,0,.55);
+  }
+  .qhead{font-size:clamp(20px,1.7vw,26px);color:#8a5410}
+  .question{font-size:clamp(28px,2.6vw,42px);color:#241500;text-shadow:none;margin:8px 0 12px}
+  .answers{gap:12px}
+  .ans{min-height:84px;font-size:clamp(24px,2.2vw,34px)}
+  .qmsg{color:#8a5410;font-size:clamp(18px,1.6vw,22px)}
+  .reward{margin-top:4px}
+  .bigstar{font-size:clamp(54px,4.8vw,72px)}
+  .rTitle{font-size:clamp(28px,2.7vw,40px)}
+  .rSub{font-size:clamp(19px,1.7vw,24px)}
+  .reagain{font-size:22px;height:64px;min-height:64px}
 }
+.ver{display:inline-block;margin-left:4px;padding:1px 9px;border-radius:999px;
+  background:rgba(255,207,77,.22);border:1px solid rgba(255,207,77,.6);
+  color:#ffe9b8;font-size:.8em;font-weight:900;letter-spacing:.3px;vertical-align:1px}
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.001s !important;animation-iteration-count:1 !important}
   .page.flip-out,.page.flip-enter{transition:none !important}
@@ -333,7 +432,7 @@ h1{
 <body>
 <div id="sky" aria-hidden="true"></div>
 
-<header>
+<header id="top">
   <div class="dots" id="dots" role="group" aria-label="Scenes">
     <span class="dot" id="dot-1" data-scene="1"><i></i></span>
     <span class="dot" id="dot-2" data-scene="2"><i></i></span>
@@ -358,7 +457,7 @@ h1{
       <h1>The Lost<br>Star Piece</h1>
       <div class="csub">A funny read-along storybook</div>
       <button class="bigstart" id="start" data-act="start">▶ Start the Story</button>
-      <p class="hint">5 scenes · 35 funny lines · read-along voices</p>
+      <p class="hint">5 scenes · 35 funny lines · read-along voices <span class="ver" id="ver">v4.7</span></p>
     </div>
   </section>
 
@@ -1131,28 +1230,32 @@ document.addEventListener('touchend', e=>{
   act(el);
 }, {passive:true});
 
-/* PC mouse drag-to-flip (v4.6): press primary button on the picture/text,
-   drag ≥56px mostly horizontally in under 1s → same 3D flip + rustle as a
-   swipe. A plain click (<12px movement) still falls through to the click
-   handler and reads aloud. The trailing click after any drag ≥12px is
-   suppressed so a short/vertical drag never starts reading by accident. */
+/* PC mouse drag-to-flip (v4.7): press the primary button ANYWHERE — on the
+   picture, on the story text, or on the dark outer margin — drag ≥48px mostly
+   horizontally in under 1.2s → same 3D flip + paper rustle as a phone swipe.
+   mousedown is on document, mousemove/mouseup on window, so the drag keeps
+   tracking even when the pointer leaves the page box. A plain click (<12px
+   movement) still falls through to the click handler and reads aloud. The
+   trailing click after any drag ≥12px is suppressed so a short or vertical
+   drag never starts reading by accident. Controls (header buttons, answers,
+   the corner ‹ › arrows) are ignored so their own clicks still work. */
 let mouseStart = null;
+const MOUSE_DRAG_MIN = 48, MOUSE_DRAG_RATIO = 1.25, MOUSE_DRAG_MS = 1200;
+const DRAG_IGNORE_SEL = 'header, #top, button, .ans, #nav .edge, a, input, textarea, select';
+function dragIgnored(t){
+  try{ return !!(t && t.closest && t.closest(DRAG_IGNORE_SEL)); }catch(err){ return false; }
+}
 document.addEventListener('mousedown', e=>{
   if(e.button !== 0) return;                 /* primary button only */
   if(state.bedtime) return;                  /* let the bedtime curtain wake on click */
-  const t = e.target;
-  let ignored = false;
-  try{
-    ignored = !!(t && t.closest && t.closest('#top, header, #nav, button, [data-act="prev"], [data-act="next"], .ans, .speedpill'));
-  }catch(err){}
   if(state.sfxOn) audioCtx();                /* unlock WebAudio inside the gesture stack */
-  mouseStart = {x:e.clientX, y:e.clientY, t:Date.now(), moved:false, ignored:ignored};
+  mouseStart = {x:e.clientX, y:e.clientY, t:Date.now(), moved:false, ignored:dragIgnored(e.target)};
 });
-document.addEventListener('mousemove', e=>{
+window.addEventListener('mousemove', e=>{
   if(!mouseStart) return;
   if(Math.abs(e.clientX - mouseStart.x) >= 12 || Math.abs(e.clientY - mouseStart.y) >= 12) mouseStart.moved = true;
 });
-document.addEventListener('mouseup', e=>{
+window.addEventListener('mouseup', e=>{
   const st = mouseStart; mouseStart = null;
   if(!st || e.button !== 0) return;
   const dx = e.clientX - st.x, dy = e.clientY - st.y;
@@ -1161,7 +1264,7 @@ document.addEventListener('mouseup', e=>{
     if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12) suppressClickUntil = Date.now() + 300;
     return;
   }
-  if(Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 1000){
+  if(Math.abs(dx) >= MOUSE_DRAG_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO && dt < MOUSE_DRAG_MS){
     suppressClickUntil = Date.now() + 500;   /* drag must NOT trigger reading */
     turnPage(dx < 0 ? 1 : -1);
     return;
