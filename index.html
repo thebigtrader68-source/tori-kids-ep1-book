@@ -7,14 +7,17 @@
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.3 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.4 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.4: real 3D hardcover page-turn flip (perspective 1400px, rotateY -85deg,
+   crease shadow sweep) forward + backward · soft glowing page-edge arrows
+   (‹ ›) in the bottom corners + full horizontal swipe/drag · dog-ear page
+   corner curl · 0.28s filtered-noise paper rustle (WebAudio, no files).
    v4.3: cover picture starts the story; story box is tappable; touch acts
    run SYNCHRONOUSLY inside touchend so Android WebView keeps the audio gesture.
-   Flex column fills 100dvh (no empty void below PREV / NEXT) ·
-   7-sentence read-along per scene · live word highlight ·
-   0.82× cozy default voice speed + 1-tap speed pill (0.7× / 0.8× / 1.0×) ·
-   750ms breathing pause between sentences · bedtime audio · one-tap golden star quiz.
+   Flex column fills 100dvh · 7-sentence read-along per scene · live word
+   highlight · 0.82× cozy default voice speed + 1-tap speed pill ·
+   750ms breathing pause between sentences · bedtime audio · golden star quiz.
    Touch rule: everything that takes a tap is in normal document flow.
    Only the bedtime curtain is fixed, and it exists to be tapped away.
    ──────────────────────────────────────────────────────────────── */
@@ -38,6 +41,7 @@ body{
 }
 button,[data-act]{touch-action:manipulation;-webkit-user-select:none;user-select:none;cursor:pointer}
 button{font:inherit;color:inherit}
+body.turning{overflow-y:hidden}
 img,video{pointer-events:none;-webkit-user-drag:none;user-select:none}
 
 /* ── starry sky (decor only) ─────────────────────────────────── */
@@ -79,10 +83,42 @@ header{
 
 /* ── pages (flex column fills 100dvh — no empty void below buttons) ── */
 main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:column;min-height:0;
-  padding:0 0 calc(6px + env(safe-area-inset-bottom))}
-.page{display:none}
+  padding:0 0 calc(6px + env(safe-area-inset-bottom));
+  perspective:1400px;transform-style:preserve-3d}
+.page{display:none;transform-style:preserve-3d}
 .page.on{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
 #scenes{display:contents}   /* scene pages are direct flex items of main */
+
+/* ── v4.4: real 3D hardcover page-turn flip ──────────────────── */
+.page.flip-out,.page.flip-enter{transform-origin:left center;backface-visibility:hidden;will-change:transform}
+.page.flip-out{
+  position:absolute;left:0;right:0;top:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:30;
+  transform:rotateY(0deg);transition:transform .55s cubic-bezier(.42,.05,.28,1);
+  background:radial-gradient(140% 90% at 50% -10%,#2b2058 0%,#191141 42%,#0d0a22 100%);
+  box-shadow:14px 0 34px rgba(0,0,0,.45);border-radius:0 22px 22px 0;
+}
+.page.flip-out.flip-run{transform:rotateY(-85deg)}
+.page.flip-behind{
+  position:absolute;left:0;right:0;top:0;bottom:calc(6px + env(safe-area-inset-bottom));z-index:10;
+  background:radial-gradient(140% 90% at 50% -10%,#2b2058 0%,#191141 42%,#0d0a22 100%);
+}
+.page.flip-under{position:relative;z-index:10}
+.page.flip-enter{
+  position:relative;z-index:30;transform:rotateY(-85deg);
+  transition:transform .55s cubic-bezier(.42,.05,.28,1);
+  box-shadow:14px 0 34px rgba(0,0,0,.45);
+}
+.page.flip-enter.flip-run{transform:rotateY(0deg);box-shadow:0 0 0 rgba(0,0,0,0)}
+.page.flip-out::after,.page.flip-enter::after{
+  content:"";position:absolute;inset:0;z-index:60;pointer-events:none;border-radius:inherit;
+  background:
+    linear-gradient(to right,rgba(8,5,20,.74) 0%,rgba(8,5,20,.44) 10%,rgba(8,5,20,.17) 30%,rgba(8,5,20,.04) 52%,rgba(8,5,20,0) 72%),
+    linear-gradient(to right,rgba(255,244,208,.30) 0%,rgba(255,244,208,0) 5%);
+  opacity:0;transition:opacity .55s cubic-bezier(.42,.05,.28,1);
+}
+.page.flip-out.flip-run::after{opacity:1}
+.page.flip-enter::after{opacity:1}
+.page.flip-enter.flip-run::after{opacity:0}
 
 /* ── GIANT edge-to-edge picture — tap the picture itself to read ── */
 .hero{position:relative;width:100%;background:#000;overflow:hidden;flex:99 1 auto;
@@ -107,11 +143,20 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
 
 /* ── storybook text box ──────────────────────────────────────── */
 .book{
-  margin:8px 8px 0;padding:7px 13px 9px;border-radius:20px;
+  position:relative;overflow:hidden;
+  margin:8px 8px 0;padding:7px 13px calc(9px + 56px);border-radius:20px;
   flex:1 1 auto;min-height:0;display:flex;flex-direction:column;justify-content:center;
   background:linear-gradient(180deg,#fffdf7,#fbecc4);color:var(--ink);
   box-shadow:0 0 0 3px rgba(255,207,77,.68),0 10px 26px rgba(0,0,0,.45);
 }
+/* v4.4: tiny page-corner dog-ear curl — "oh, this is a real book I can flip!" */
+.book::after{
+  content:"";position:absolute;right:0;bottom:0;z-index:50;width:30px;height:30px;pointer-events:none;
+  background:linear-gradient(135deg,#fffdf7 0%,#fff3cf 34%,#efcb79 56%,#d2a03c 100%);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  animation:dogear 3.4s ease-in-out infinite;
+}
+@keyframes dogear{0%,100%{transform:none}50%{transform:translate(-2px,-2px)}}
 .booktop{display:flex;align-items:center;justify-content:space-between;gap:8px;line-height:1.15}
 .scenetitle{font-family:Jua,sans-serif;font-size:15px;color:#8a5410;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .counter{flex:none;font-weight:900;font-size:13px;color:#8a5410;background:rgba(255,207,77,.38);padding:1px 9px;border-radius:999px}
@@ -129,14 +174,43 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
 @keyframes flipin{from{opacity:.35;transform:translateY(4px)}to{opacity:1;transform:none}}
 .book.reading{box-shadow:0 0 0 3px rgba(255,214,110,.95),0 10px 30px rgba(0,0,0,.45),0 0 34px rgba(255,180,70,.35)}
 
-/* ── big thumb buttons (ONLY ◀ PREV · NEXT ▶ — READ SCENE is gone) ── */
-.controls{flex:none;display:flex;align-items:stretch;gap:8px;margin:8px 8px 0}
+/* ── v4.4: soft glowing page-edge turn arrows (bottom corners) ── */
 .ctl{
   height:56px;min-height:56px;border-radius:18px;padding:0 8px;font-family:Jua,sans-serif;line-height:1.1;
   display:flex;align-items:center;justify-content:center;gap:4px;text-align:center;
 }
-.ctl.prevbtn,.ctl.nextbtn{flex:1;font-size:19px;background:rgba(255,255,255,.14);color:#fff;border:2px solid rgba(255,255,255,.5)}
-.ctl:disabled{opacity:.3;pointer-events:none;box-shadow:none}
+#nav{
+  position:absolute;left:0;right:0;bottom:0;z-index:25;pointer-events:none;
+  display:flex;align-items:flex-end;justify-content:space-between;
+  padding:0 6px calc(6px + env(safe-area-inset-bottom));
+  transition:opacity .22s ease;
+}
+#nav.off{opacity:0}
+#nav.off .edge{pointer-events:none}
+.edge{
+  pointer-events:auto;position:relative;width:60px;height:60px;min-width:60px;min-height:60px;padding:0;
+  border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff2c2;border:2px solid rgba(255,214,100,.85);
+  background:radial-gradient(120% 120% at 50% 28%,rgba(255,226,140,.36),rgba(122,92,30,.30) 60%,rgba(18,14,44,.55));
+  box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 16px rgba(255,196,70,.30),inset 0 1px 0 rgba(255,255,255,.35);
+  animation:edgeglow 2.6s ease-in-out infinite alternate;
+  transition:transform .15s ease,opacity .2s ease;
+}
+.edge svg{display:block;filter:drop-shadow(0 2px 3px rgba(70,35,0,.6))}
+.edge:active{transform:scale(.9)}
+.edge:disabled{opacity:0;pointer-events:none;animation:none}
+/* the page corner peels up just over the › arrow, so kids see it's a real book */
+#nav .dogear{
+  position:absolute;z-index:2;right:8px;bottom:calc(6px + env(safe-area-inset-bottom));
+  width:30px;height:30px;pointer-events:none;
+  background:linear-gradient(135deg,#fffdf7 0%,#fff3cf 34%,#efcb79 56%,#d2a03c 100%);
+  clip-path:polygon(100% 0,100% 100%,0 100%);
+  animation:dogear 3.4s ease-in-out infinite;
+}
+@keyframes edgeglow{
+  from{box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 12px rgba(255,196,70,.20),inset 0 1px 0 rgba(255,255,255,.35)}
+  to{box-shadow:0 4px 16px rgba(0,0,0,.45),0 0 26px rgba(255,196,70,.60),inset 0 1px 0 rgba(255,255,255,.35)}
+}
 
 /* ── cover ───────────────────────────────────────────────────── */
 .hero.coverhero{flex:0 1 auto;aspect-ratio:4/3;max-height:none;min-height:0}
@@ -231,15 +305,17 @@ h1{
   }
   .page.scene .hero{grid-row:1 / span 2;aspect-ratio:4/3;min-height:0;max-height:none;
     border-radius:22px;border:3px solid rgba(255,207,77,.55)}
-  .page.scene .book{margin:0;flex:0 0 auto;justify-content:flex-start}
-  .page.scene .controls{margin:0}
-  .page.scene .ctl{height:68px;min-height:68px;font-size:22px}
+  .page.scene .book{margin:0;flex:0 0 auto;justify-content:flex-start;padding-bottom:9px}
+  .page.scene.flip-out,.page.scene.flip-behind{max-width:1180px;margin:0 auto}
+  #nav{padding-left:18px;padding-right:18px}
+  #nav .dogear{display:none}
   .hero.coverhero{aspect-ratio:16/8;max-height:520px}
   .coverbody{padding-top:18px}
   h1{font-size:60px}
 }
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.001s !important;animation-iteration-count:1 !important}
+  .page.flip-out,.page.flip-enter{transition:none !important}
 }
 </style>
 </head>
@@ -301,6 +377,17 @@ h1{
       </div>
     </div>
   </section>
+
+  <!-- v4.4: soft glowing page-edge turn arrows (shown on story pages 1–5) -->
+  <nav id="nav" class="off" aria-label="Page turn">
+    <button class="edge prev" id="edgePrev" data-act="prev" aria-label="Turn back one page" disabled>
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M15.5 4 L7 12 L15.5 20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <button class="edge next" id="edgeNext" data-act="next" aria-label="Turn to the next page" disabled>
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M8.5 4 L17 12 L8.5 20" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <span class="dogear" aria-hidden="true"></span>
+  </nav>
 </main>
 
 <div id="bedtime" data-act="wake" hidden role="button" aria-label="Bedtime audio. Tap anywhere to wake up.">
@@ -384,7 +471,7 @@ const SPEED_DEFAULT_IDX = 1;
 let speedIdx = SPEED_DEFAULT_IDX;
 
 /* ─────────── state ─────────── */
-const state = {page:0, bgm:false, bedtime:false, bedScene:1, bedLine:0, bedDone:false};
+const state = {page:0, bgm:false, sfxOn:true, bedtime:false, bedScene:1, bedLine:0, bedDone:false};
 
 /* ─────────── audio ─────────── */
 const AUD = {};
@@ -595,6 +682,47 @@ function ting(){
   try{ chime.currentTime = 0; chime.volume = 0.55; safePlay(chime); }catch(e){}
 }
 
+/* ─────────── v4.4 paper-turn rustle (WebAudio, 0 extra files) ───────────
+   A gentle 0.28s filtered-noise page flip. The ♪ toggle is the sound switch:
+   turning music off mutes the rustle too (default load keeps the rustle on). */
+let actx = null, noiseBuf = null;
+function audioCtx(){
+  try{
+    if(!actx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      actx = new AC();
+    }
+    if(actx.state === 'suspended'){ try{ actx.resume(); }catch(e){} }
+    return actx;
+  }catch(e){ return null; }
+}
+function playRustle(){
+  if(!state.sfxOn) return;
+  const c = audioCtx(); if(!c) return;
+  try{
+    if(!noiseBuf){
+      const len = Math.floor(c.sampleRate * 0.30);
+      noiseBuf = c.createBuffer(1, len, c.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for(let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = c.currentTime;
+    const src = c.createBufferSource(); src.buffer = noiseBuf;
+    const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 0.85;
+    bp.frequency.setValueAtTime(1900, t);
+    bp.frequency.exponentialRampToValueAtTime(520, t + 0.26);
+    const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 380;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.09, t + 0.035);
+    g.gain.exponentialRampToValueAtTime(0.045, t + 0.12);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.28);
+    src.connect(bp); bp.connect(hp); hp.connect(g); g.connect(c.destination);
+    src.start(t); src.stop(t + 0.29);
+  }catch(e){}
+}
+
 /* ─────────── stardust burst ─────────── */
 function burst(x, y, n){
   for(let i = 0; i < (n || 10); i++){
@@ -639,10 +767,7 @@ SCENES.forEach((s, i)=>{
       </div>
       <div class="next" id="next-${s.id}"></div>
     </div>
-    <div class="controls">
-      <button class="ctl prevbtn" id="prevbtn-${s.id}" data-act="prev">◀ PREV</button>
-      <button class="ctl nextbtn" id="nextbtn-${s.id}" data-act="next">NEXT ▶</button>
-    </div>`;
+`;
   scenesHost.appendChild(page);
 });
 
@@ -696,7 +821,7 @@ async function readScene(sc){
   if(hero) hero.classList.remove('reading');
   if(sc === 5){
     await wait(450);
-    if(my === seqId && state.page === 5) go(6);
+    if(my === seqId && state.page === 5) turnPage(1);   /* 3D flip to the quiz */
   }
 }
 function wait(ms){ return new Promise(r=>setTimeout(r, ms)); }
@@ -792,16 +917,28 @@ function paintDots(){
   });
   document.getElementById('bedBtn').classList.toggle('warm', state.bedtime);
 }
-function go(i){
-  i = Math.max(0, Math.min(PAGES - 1, i));
+/* v4.4 corner arrows are shown on the story pages (1–5) only */
+function paintNav(){
+  const navEl = document.getElementById('nav');
+  if(!navEl) return;
+  const show = state.page >= 1 && state.page <= 5;
+  navEl.classList.toggle('off', !show);
+  navEl.setAttribute('aria-hidden', show ? 'false' : 'true');
+  ['edgePrev','edgeNext'].forEach(id=>{
+    const b = document.getElementById(id);
+    if(b) b.disabled = !show;
+  });
+}
+/* Everything that happens when page i becomes the current page (no .on toggle). */
+function enterPage(i){
   state.page = i;
   seqId++; token++;
   stopSpeech();
   document.querySelectorAll('video').forEach(v=>{ try{ v.pause(); }catch(e){} });
   document.querySelectorAll('.book').forEach(b=>b.classList.remove('reading'));
   document.querySelectorAll('.hero').forEach(h=>h.classList.remove('reading'));
-  pages.forEach((p, k)=>{ if(p) p.classList.toggle('on', k === i); });
   paintDots();
+  paintNav();
   if(i >= 1 && i <= 5){
     paintLine(i, 0);
     restartVideo(i);
@@ -812,6 +949,61 @@ function go(i){
   if(i === 0) paintCoverBadge();
   try{ window.scrollTo(0, 0); }catch(e){}
   try{ if(document.scrollingElement) document.scrollingElement.scrollTop = 0; }catch(e){}
+}
+
+/* ─────────── v4.4: 3D hardcover page-turn flip ─────────── */
+let turning = false, flipTimer = 0, flipCtx = null;
+function prefersReduced(){
+  try{ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; }
+}
+function cancelFlip(){
+  if(flipTimer){ clearTimeout(flipTimer); flipTimer = 0; }
+  if(flipCtx && pages[flipCtx.from]) pages[flipCtx.from].classList.remove('on');
+  turning = false; flipCtx = null;
+  const mainEl = document.getElementById('main');
+  if(mainEl) mainEl.classList.remove('turning','turn-fwd','turn-back');
+  document.body.classList.remove('turning');
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('flip-out','flip-behind','flip-under','flip-enter','flip-run'));
+}
+function flipTo(to, dir){
+  const from = state.page;
+  const oldPage = pages[from], newPage = pages[to];
+  if(!oldPage || !newPage){ go(to); return; }
+  turning = true; flipCtx = {from, to};
+  const mainEl = document.getElementById('main');
+  mainEl.classList.add('turning', dir > 0 ? 'turn-fwd' : 'turn-back');
+  document.body.classList.add('turning');
+  let flippedEl;
+  if(dir > 0){
+    /* forward: the old page lifts and curls left, away over the new page */
+    oldPage.classList.add('flip-out');
+    newPage.classList.add('on', 'flip-under');
+    flippedEl = oldPage;
+  } else {
+    /* backward: the earlier page flips back in from the left spine */
+    oldPage.classList.add('flip-behind');
+    newPage.classList.add('on', 'flip-enter');
+    flippedEl = newPage;
+  }
+  enterPage(to);
+  /* two frames so the start pose is painted before the transition runs */
+  requestAnimationFrame(()=>{ requestAnimationFrame(()=>{ if(turning) flippedEl.classList.add('flip-run'); }); });
+  flipTimer = setTimeout(()=>{ if(turning) cancelFlip(); }, 620);
+}
+function turnPage(dir){
+  if(turning || state.bedtime) return false;
+  const to = state.page + dir;
+  if(to < 0 || to >= PAGES) return false;
+  playRustle();
+  if(prefersReduced()){ go(to); return true; }
+  flipTo(to, dir);
+  return true;
+}
+function go(i){
+  i = Math.max(0, Math.min(PAGES - 1, i));
+  cancelFlip();
+  pages.forEach((p, k)=>{ if(p) p.classList.toggle('on', k === i); });
+  enterPage(i);
 }
 
 /* ─────────── tap ripple on the big picture ─────────── */
@@ -832,13 +1024,13 @@ function tapRipple(el, x, y){
 
 /* ─────────── one tap dispatcher for every control ─────────── */
 const ACTIONS = {
-  start(){ if(!state.bgm) setBgm(true); ting(); go(1); readScene(1); },
-  bgm(){ setBgm(!state.bgm); ting(); },
+  start(){ if(!state.bgm){ setBgm(true); state.sfxOn = true; } ting(); turnPage(1); readScene(1); },
+  bgm(){ const on = !state.bgm; setBgm(on); state.sfxOn = on; ting(); },
   speed(){ cycleSpeed(); },
   bed(){ startBedtime(); },
   wake(){ wakeUp(); },
-  prev(){ go(state.page - 1); },
-  next(){ go(state.page + 1); },
+  prev(){ turnPage(-1); },
+  next(){ turnPage(1); },
   video(el){
     const tap = (lastTap && Date.now() - lastTap.t < 900) ? lastTap : null;
     tapRipple(el, tap ? tap.x : null, tap ? tap.y : null);
@@ -865,6 +1057,7 @@ document.addEventListener('click', e=>{
      trailing synthetic click (which may hit a different element now that the
      page changed, e.g. the cover picture that just opened Scene 1). */
   if(Date.now() < suppressClickUntil) return;
+  if(state.sfxOn) audioCtx();   /* unlock WebAudio for the page rustle */
   lastTap = {x:e.clientX, y:e.clientY, t:Date.now()};
   const el = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
   if(!el || el.disabled) return;
@@ -888,8 +1081,10 @@ let suppressClickUntil = 0;
 document.addEventListener('touchstart', e=>{
   const t = e.changedTouches && e.changedTouches[0];
   if(!t) return;
+  if(state.sfxOn) audioCtx();   /* unlock WebAudio inside the gesture stack */
   touchStart = {x:t.clientX, y:t.clientY, t:Date.now(), target:e.target};
 }, {passive:true});
+document.addEventListener('touchcancel', ()=>{ touchStart = null; }, {passive:true});
 document.addEventListener('touchend', e=>{
   const st = touchStart; touchStart = null;
   const t = e.changedTouches && e.changedTouches[0];
@@ -898,10 +1093,11 @@ document.addEventListener('touchend', e=>{
   const dx = t.clientX - st.x, dy = t.clientY - st.y;
   const dt = Date.now() - st.t;
   if(dt > 1200 || Math.abs(dx) > 26 || Math.abs(dy) > 26){
-    /* horizontal swipe still flips the page */
-    if(dt < 700 && Math.abs(dx) > 90 && Math.abs(dx) > Math.abs(dy) * 1.8){
-      suppressClickUntil = Date.now() + 700;
-      go(state.page + (dx < 0 ? 1 : -1));
+    /* v4.4: a full horizontal swipe/drag across the page turns it —
+       and NEVER triggers reading aloud */
+    if(dt < 900 && Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5){
+      suppressClickUntil = Date.now() + 800;
+      turnPage(dx < 0 ? 1 : -1);
     }
     return;
   }
