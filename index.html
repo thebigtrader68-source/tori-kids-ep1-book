@@ -7,8 +7,12 @@
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.5 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.6 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.6: PC mouse drag-to-flip (mousedown/mousemove/mouseup, primary button
+   only, ≥56px horizontal) with the same 3D flip + paper rustle as a phone
+   swipe, plus keyboard page turns (ArrowRight / PageDown next, ArrowLeft /
+   PageUp back). Text selection and ghost image drag are disabled on pages.
    v4.5: the permanent yellow "Golden Reader Star · You earned it!" bar is
    gone (and the cover star badge). The picture is a little bigger everywhere:
    scenes cap at min(420px,112vw), quiz picture at min(430px,115vw), and
@@ -48,6 +52,9 @@ button,[data-act]{touch-action:manipulation;-webkit-user-select:none;user-select
 button{font:inherit;color:inherit}
 body.turning{overflow-y:hidden}
 img,video{pointer-events:none;-webkit-user-drag:none;user-select:none}
+/* v4.6: mouse dragging across the picture/text flips the page instead of
+   selecting text or dragging a ghost image */
+.hero,.book,.page{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}
 
 /* ── starry sky (decor only) ─────────────────────────────────── */
 #sky{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.75;
@@ -343,7 +350,7 @@ h1{
   <!-- cover -->
   <section class="page on" id="page-0">
     <div class="hero coverhero" id="coverHero" data-act="start" role="button" tabindex="0" aria-label="Tap the cover picture to start the story">
-      <img src="media/group_3d.jpg" alt="Tori, Dino, and the Starlight Butterfly in a sunny flower meadow">
+      <img src="media/group_3d.jpg" alt="Tori, Dino, and the Starlight Butterfly in a sunny flower meadow" draggable="false">
       <span class="tappill" aria-hidden="true">👆 Tap the cover to start</span>
     </div>
     <div class="coverbody">
@@ -361,7 +368,7 @@ h1{
   <!-- quiz after scene 5 -->
   <section class="page" id="page-6">
     <div class="hero quizhero">
-      <img src="media/scene3.jpg" alt="Tori and Dino with the glowing star piece">
+      <img src="media/scene3.jpg" alt="Tori and Dino with the glowing star piece" draggable="false">
     </div>
     <div class="quizwrap">
       <div class="qhead">🎉 The End! One tiny quiz</div>
@@ -754,7 +761,7 @@ SCENES.forEach((s, i)=>{
   page.id = 'page-' + s.id;
   page.innerHTML = `
     <div class="hero" id="hero-${s.id}" data-act="video" data-scene="${s.id}" role="button" tabindex="0" aria-label="Tap the picture to read Scene ${s.id} aloud. Tap again to start over.">
-      <video id="vid-${s.id}" playsinline muted loop preload="none" poster="${s.poster}"></video>
+      <video id="vid-${s.id}" playsinline muted loop preload="none" poster="${s.poster}" draggable="false"></video>
       <span class="tappill" id="tap-${s.id}" aria-hidden="true">👆 Tap the picture</span>
     </div>
     <div class="book" id="book-${s.id}" data-act="video" data-scene="${s.id}" role="button" tabindex="0" aria-label="Tap the story box to read Scene ${s.id} aloud.">
@@ -1060,6 +1067,19 @@ document.addEventListener('click', e=>{
   act(el);
 });
 document.addEventListener('keydown', e=>{
+  /* v4.6: keyboard page turns — ArrowRight/PageDown next, ArrowLeft/PageUp back */
+  if(e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === 'ArrowLeft' || e.key === 'PageUp'){
+    if(e.ctrlKey || e.metaKey || e.altKey) return;   /* leave browser shortcuts alone */
+    if(state.bedtime || (bedEl && !bedEl.hidden)) return;
+    const t = e.target;
+    const tag = t && t.tagName ? t.tagName : '';
+    if(tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
+    e.preventDefault();
+    if(e.repeat) return;
+    if(state.sfxOn) audioCtx();   /* unlock WebAudio for the page rustle */
+    turnPage((e.key === 'ArrowRight' || e.key === 'PageDown') ? 1 : -1);
+    return;
+  }
   if(e.key !== 'Enter' && e.key !== ' ') return;
   const el = e.target && e.target.closest ? e.target.closest('[role="button"][data-act]') : null;
   if(!el) return;
@@ -1110,6 +1130,48 @@ document.addEventListener('touchend', e=>{
   lastTap = {x:t.clientX, y:t.clientY, t:Date.now()};
   act(el);
 }, {passive:true});
+
+/* PC mouse drag-to-flip (v4.6): press primary button on the picture/text,
+   drag ≥56px mostly horizontally in under 1s → same 3D flip + rustle as a
+   swipe. A plain click (<12px movement) still falls through to the click
+   handler and reads aloud. The trailing click after any drag ≥12px is
+   suppressed so a short/vertical drag never starts reading by accident. */
+let mouseStart = null;
+document.addEventListener('mousedown', e=>{
+  if(e.button !== 0) return;                 /* primary button only */
+  if(state.bedtime) return;                  /* let the bedtime curtain wake on click */
+  const t = e.target;
+  let ignored = false;
+  try{
+    ignored = !!(t && t.closest && t.closest('#top, header, #nav, button, [data-act="prev"], [data-act="next"], .ans, .speedpill'));
+  }catch(err){}
+  if(state.sfxOn) audioCtx();                /* unlock WebAudio inside the gesture stack */
+  mouseStart = {x:e.clientX, y:e.clientY, t:Date.now(), moved:false, ignored:ignored};
+});
+document.addEventListener('mousemove', e=>{
+  if(!mouseStart) return;
+  if(Math.abs(e.clientX - mouseStart.x) >= 12 || Math.abs(e.clientY - mouseStart.y) >= 12) mouseStart.moved = true;
+});
+document.addEventListener('mouseup', e=>{
+  const st = mouseStart; mouseStart = null;
+  if(!st || e.button !== 0) return;
+  const dx = e.clientX - st.x, dy = e.clientY - st.y;
+  const dt = Date.now() - st.t;
+  if(st.ignored){                              /* drags on controls/buttons never turn the page */
+    if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12) suppressClickUntil = Date.now() + 300;
+    return;
+  }
+  if(Math.abs(dx) >= 56 && Math.abs(dx) > Math.abs(dy) * 1.4 && dt < 1000){
+    suppressClickUntil = Date.now() + 500;   /* drag must NOT trigger reading */
+    turnPage(dx < 0 ? 1 : -1);
+    return;
+  }
+  if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12){
+    suppressClickUntil = Date.now() + 300;   /* a drag that didn't flip is not a tap */
+  }
+});
+document.addEventListener('mouseleave', ()=>{ mouseStart = null; });
+window.addEventListener('blur', ()=>{ mouseStart = null; });
 
 /* ─────────── start ─────────── */
 (function init(){
