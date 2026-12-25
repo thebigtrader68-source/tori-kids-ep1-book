@@ -4,12 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#120e2c">
-<meta name="version" content="4.7">
+<meta name="version" content="4.8">
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.7 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.8 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.8: quiz page has ONE big centred answer button (🐿️🦕 Tori & Dino) — the
+   wrong cat answer button and its dead wrong-answer JS/CSS are gone;
+   tapping it shows the Golden Reader Star reward + Read the Story Again.
+   PC mouse drag-to-flip no longer cancels on a slow drag (no dt limit) or on
+   mouseleave — any ≥36px mostly-horizontal drag (ratio 1.15) flips, however
+   slow; mousedown calls preventDefault() outside controls so Edge never starts
+   a native ghost-drag and mouseup always fires. Visible badge (v4.8).
    v4.7: PC / wide-screen desktop full-screen 2-page hardcover spread — the
    spread fills ~92vw (max 1380px) and is centred vertically: HUGE picture
    page (flex 1.35, height min(74vh,680px)) + BIG cream story page (flex 1,
@@ -269,15 +276,14 @@ h1{
 .quizwrap{flex:1 1 auto;width:100%;max-width:560px;margin:0 auto;padding:2px 10px 0}
 .qhead{text-align:center;font-family:Jua,sans-serif;font-size:21px;color:#ffe9b8}
 .question{margin:2px 0 4px;text-align:center;font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.answers{display:flex;flex-direction:column;gap:8px}
+.answers{display:flex;flex-direction:column;align-items:center;gap:8px}
 .ans{
-  width:100%;min-height:74px;border-radius:22px;padding:6px 12px;
-  font-family:Jua,sans-serif;font-size:27px;color:#2a1b06;
+  width:100%;max-width:520px;margin:0 auto;min-height:88px;border-radius:26px;padding:10px 16px;
+  font-family:Jua,sans-serif;font-size:clamp(28px,8vw,36px);line-height:1.1;color:#2a1b06;
   background:linear-gradient(180deg,#fffdf6,#fbecc4);border:3px solid rgba(255,207,77,.78);
-  box-shadow:0 8px 22px rgba(0,0,0,.42);
+  box-shadow:0 8px 22px rgba(0,0,0,.42);animation:pulse 2.4s ease-in-out infinite;
 }
-.ans.nope{animation:shk .45s ease}
-@keyframes shk{0%,100%{transform:none}20%{transform:translateX(-6px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
+.ans:active{animation:none}
 .qmsg{text-align:center;font-weight:900;font-size:19px;color:#ffe9b8;min-height:24px;margin:4px 0 0}
 /* v4.5: after the right answer the reward card takes the message slot — no empty gap, no yellow bar */
 .page.answered .qmsg{display:none}
@@ -320,7 +326,7 @@ h1{
 @keyframes burstout{0%{transform:translate(-50%,-50%) scale(.4);opacity:1}
   100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2);opacity:0}}
 
-/* ── v4.7: wide screens (tablet / unfolded phone / desktop) ────────
+/* ── v4.7–v4.8: wide screens (tablet / unfolded phone / desktop) ────
    Full-screen 2-page hardcover spread, centred vertically: the picture
    page on the left, the big cream story page on the right. The spread
    fills ~92vw (max 1380px) and every page fills 100dvh − the 64px bar. */
@@ -412,7 +418,7 @@ h1{
   .qhead{font-size:clamp(20px,1.7vw,26px);color:#8a5410}
   .question{font-size:clamp(28px,2.6vw,42px);color:#241500;text-shadow:none;margin:8px 0 12px}
   .answers{gap:12px}
-  .ans{min-height:84px;font-size:clamp(24px,2.2vw,34px)}
+  .ans{min-height:112px;font-size:clamp(30px,3.1vw,48px);max-width:560px;border-radius:30px}
   .qmsg{color:#8a5410;font-size:clamp(18px,1.6vw,22px)}
   .reward{margin-top:4px}
   .bigstar{font-size:clamp(54px,4.8vw,72px)}
@@ -457,7 +463,7 @@ h1{
       <h1>The Lost<br>Star Piece</h1>
       <div class="csub">A funny read-along storybook</div>
       <button class="bigstart" id="start" data-act="start">▶ Start the Story</button>
-      <p class="hint">5 scenes · 35 funny lines · read-along voices <span class="ver" id="ver">v4.7</span></p>
+      <p class="hint">5 scenes · 35 funny lines · read-along voices <span class="ver" id="ver">v4.8</span></p>
     </div>
   </section>
 
@@ -473,8 +479,7 @@ h1{
       <div class="qhead">🎉 The End! One tiny quiz</div>
       <h2 class="question" id="question">Who found the glowing star piece?</h2>
       <div class="answers" id="answers">
-        <button class="ans" id="ansA" data-act="ans" data-ans="a">🐿️🦕 Tori &amp; Dino</button>
-        <button class="ans" id="ansB" data-act="ans" data-ans="b">🐱 A sleepy cat</button>
+        <button class="ans" id="ansA" data-act="ans">🐿️🦕 Tori &amp; Dino</button>
       </div>
       <div class="qmsg" id="qmsg"></div>
       <div class="reward" id="reward" hidden>
@@ -943,26 +948,20 @@ function paintQuiz(){
   document.getElementById('answers').style.display = '';
   document.getElementById('reward').hidden = true;
   document.getElementById('qmsg').textContent = '';
-  document.getElementById('ansA').classList.remove('right');
-  document.getElementById('ansB').classList.remove('nope');
 }
-function answerQuiz(which){
-  if(which === 'a'){
-    try{ localStorage.setItem(STAR_KEY, '1'); }catch(e){}
-    const answers = document.getElementById('answers');
-    answers.style.display = 'none';
-    const reward = document.getElementById('reward');
-    reward.hidden = false;
-    document.getElementById('qmsg').textContent = '';
-    document.getElementById('page-6').classList.add('answered');
-    try{ reward.scrollIntoView({block:'nearest'}); }catch(e){}
-    burstAt(reward, 26);
-    ting(); setTimeout(ting, 260);
-  } else {
-    const b = document.getElementById('ansB');
-    b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
-    document.getElementById('qmsg').textContent = 'Oops! Try again! You can do it!';
-  }
+/* v4.8: the quiz has a single answer button (Tori & Dino) — tapping it always
+   earns the Golden Reader Star and reveals the reward card. */
+function answerQuiz(){
+  try{ localStorage.setItem(STAR_KEY, '1'); }catch(e){}
+  const answers = document.getElementById('answers');
+  answers.style.display = 'none';
+  const reward = document.getElementById('reward');
+  reward.hidden = false;
+  document.getElementById('qmsg').textContent = '';
+  document.getElementById('page-6').classList.add('answered');
+  try{ reward.scrollIntoView({block:'nearest'}); }catch(e){}
+  burstAt(reward, 26);
+  ting(); setTimeout(ting, 260);
 }
 
 /* ─────────── bedtime audio (whole story, screen-free) ─────────── */
@@ -1138,7 +1137,7 @@ const ACTIONS = {
     tapRipple(el, tap ? tap.x : null, tap ? tap.y : null);
     readScene(+el.dataset.scene);
   },
-  ans(el){ answerQuiz(el.dataset.ans); },
+  ans(){ answerQuiz(); },
   again(){ go(1); readScene(1); }
 };
 function act(el){
@@ -1230,17 +1229,21 @@ document.addEventListener('touchend', e=>{
   act(el);
 }, {passive:true});
 
-/* PC mouse drag-to-flip (v4.7): press the primary button ANYWHERE — on the
-   picture, on the story text, or on the dark outer margin — drag ≥48px mostly
-   horizontally in under 1.2s → same 3D flip + paper rustle as a phone swipe.
-   mousedown is on document, mousemove/mouseup on window, so the drag keeps
-   tracking even when the pointer leaves the page box. A plain click (<12px
-   movement) still falls through to the click handler and reads aloud. The
-   trailing click after any drag ≥12px is suppressed so a short or vertical
-   drag never starts reading by accident. Controls (header buttons, answers,
-   the corner ‹ › arrows) are ignored so their own clicks still work. */
+/* PC mouse drag-to-flip (v4.8): press the primary button ANYWHERE — on the
+   picture, on the story text, or on the dark outer margin — drag ≥36px mostly
+   horizontally (|dx| > |dy| * 1.15) → same 3D flip + paper rustle as a phone
+   swipe. No time limit: even a slow 3-second drag flips. mousedown is on
+   document, mousemove/mouseup on window, so the drag keeps tracking even when
+   the pointer leaves the page box — the old mouseleave cancel is gone; only
+   window blur cancels a drag. mousedown calls preventDefault() outside
+   buttons/controls so Edge/Chrome never start a native ghost image/text drag
+   (which swallowed mouseup). A plain click (<12px movement) still falls
+   through to the click handler and reads aloud. The trailing click after any
+   drag ≥12px is suppressed so a short or vertical drag never starts reading
+   by accident. Controls (header buttons, answers, the corner ‹ › arrows) are
+   ignored so their own clicks still work. */
 let mouseStart = null;
-const MOUSE_DRAG_MIN = 48, MOUSE_DRAG_RATIO = 1.25, MOUSE_DRAG_MS = 1200;
+const MOUSE_DRAG_MIN = 36, MOUSE_DRAG_RATIO = 1.15;
 const DRAG_IGNORE_SEL = 'header, #top, button, .ans, #nav .edge, a, input, textarea, select';
 function dragIgnored(t){
   try{ return !!(t && t.closest && t.closest(DRAG_IGNORE_SEL)); }catch(err){ return false; }
@@ -1248,8 +1251,10 @@ function dragIgnored(t){
 document.addEventListener('mousedown', e=>{
   if(e.button !== 0) return;                 /* primary button only */
   if(state.bedtime) return;                  /* let the bedtime curtain wake on click */
+  const ignored = dragIgnored(e.target);
+  if(!ignored) e.preventDefault();           /* v4.8: no native ghost-drag → mouseup always fires */
   if(state.sfxOn) audioCtx();                /* unlock WebAudio inside the gesture stack */
-  mouseStart = {x:e.clientX, y:e.clientY, t:Date.now(), moved:false, ignored:dragIgnored(e.target)};
+  mouseStart = {x:e.clientX, y:e.clientY, moved:false, ignored};
 });
 window.addEventListener('mousemove', e=>{
   if(!mouseStart) return;
@@ -1259,12 +1264,11 @@ window.addEventListener('mouseup', e=>{
   const st = mouseStart; mouseStart = null;
   if(!st || e.button !== 0) return;
   const dx = e.clientX - st.x, dy = e.clientY - st.y;
-  const dt = Date.now() - st.t;
   if(st.ignored){                              /* drags on controls/buttons never turn the page */
     if(st.moved || Math.abs(dx) >= 12 || Math.abs(dy) >= 12) suppressClickUntil = Date.now() + 300;
     return;
   }
-  if(Math.abs(dx) >= MOUSE_DRAG_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO && dt < MOUSE_DRAG_MS){
+  if(Math.abs(dx) >= MOUSE_DRAG_MIN && Math.abs(dx) > Math.abs(dy) * MOUSE_DRAG_RATIO){
     suppressClickUntil = Date.now() + 500;   /* drag must NOT trigger reading */
     turnPage(dx < 0 ? 1 : -1);
     return;
@@ -1273,7 +1277,6 @@ window.addEventListener('mouseup', e=>{
     suppressClickUntil = Date.now() + 300;   /* a drag that didn't flip is not a tap */
   }
 });
-document.addEventListener('mouseleave', ()=>{ mouseStart = null; });
 window.addEventListener('blur', ()=>{ mouseStart = null; });
 
 /* ─────────── start ─────────── */
