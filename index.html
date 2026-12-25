@@ -7,8 +7,13 @@
 <title>Toriya Kids Ep. 1 · The Lost Star Piece</title>
 <style>
 /* ────────────────────────────────────────────────────────────────
-   Toriya Kids — Episode 1 interactive picture book, v4.4 (English only)
+   Toriya Kids — Episode 1 interactive picture book, v4.5 (English only)
    The BIG edge-to-edge picture IS the button: tap it to read the scene.
+   v4.5: the permanent yellow "Golden Reader Star · You earned it!" bar is
+   gone (and the cover star badge). The picture is a little bigger everywhere:
+   scenes cap at min(420px,112vw), quiz picture at min(430px,115vw), and
+   scenes 2 & 3 (and the quiz) shift object-position to 54–56% so both faces stay
+   in frame. The joyful reward card still appears when the quiz is answered.
    v4.4: real 3D hardcover page-turn flip (perspective 1400px, rotateY -85deg,
    crease shadow sweep) forward + backward · soft glowing page-edge arrows
    (‹ ›) in the bottom corners + full horizontal swipe/drag · dog-ear page
@@ -122,9 +127,14 @@ main{position:relative;z-index:10;flex:1 1 auto;display:flex;flex-direction:colu
 
 /* ── GIANT edge-to-edge picture — tap the picture itself to read ── */
 .hero{position:relative;width:100%;background:#000;overflow:hidden;flex:99 1 auto;
-  min-height:250px;max-height:min(380px,100vw)}
+  min-height:250px;max-height:min(420px,112vw)}
 .hero video,.hero img{position:absolute;inset:0;display:block;width:100%;height:100%;
   object-fit:cover;object-position:center;background:#000}
+/* v4.5: slightly taller pictures — nudge 16:9 scenes 2 & 3 (and the quiz picture)
+   to 54–56% so Tori's and Dino's faces both stay fully in frame on 360px phones */
+#hero-2 video{object-position:54% center}
+#hero-3 video,.hero.quizhero img{object-position:56% center}
+.hero.quizhero{max-height:min(430px,115vw)}
 .hero:active{filter:brightness(1.08)}
 .book:active{filter:brightness(1.03)}
 .tappill{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);z-index:2;
@@ -225,12 +235,6 @@ h1{
   filter:drop-shadow(0 3px 12px rgba(255,160,40,.5));
 }
 .csub{margin:6px 0 0;font-size:19px;font-weight:800;color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.65)}
-.goldbadge{
-  display:inline-block;margin:10px 0 0;padding:7px 18px;border-radius:999px;
-  font-family:Jua,sans-serif;font-size:20px;color:#3a1f00;border:3px solid #fff2c0;
-  background:linear-gradient(180deg,#ffe98f,#ffc22e);box-shadow:0 0 24px rgba(255,200,70,.6);
-}
-.goldbadge[hidden]{display:none}
 .bigstart{
   display:block;width:100%;margin:14px 0 0;min-height:76px;border-radius:22px;
   font-family:Jua,sans-serif;font-size:30px;color:#3a1f00;border:3px solid #fff2c0;
@@ -243,21 +247,21 @@ h1{
 .hint{margin:10px 0 0;font-size:17px;font-weight:800;color:#ffe9b8;opacity:.95}
 
 /* ── quiz & golden star ──────────────────────────────────────── */
-.quizwrap{flex:1 1 auto;width:100%;max-width:560px;margin:0 auto;padding:8px 10px 0}
+.quizwrap{flex:1 1 auto;width:100%;max-width:560px;margin:0 auto;padding:2px 10px 0}
 .qhead{text-align:center;font-family:Jua,sans-serif;font-size:21px;color:#ffe9b8}
-.question{margin:2px 0 8px;text-align:center;font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
-.earnedstrip{text-align:center;font-family:Jua,sans-serif;font-size:19px;color:#3a1f00;background:linear-gradient(180deg,#ffe98f,#ffc22e);border:3px solid #fff2c0;border-radius:999px;padding:6px 12px;margin:0 0 8px}
-.earnedstrip[hidden]{display:none}
-.answers{display:flex;flex-direction:column;gap:10px}
+.question{margin:2px 0 4px;text-align:center;font-family:Jua,sans-serif;font-weight:400;font-size:30px;line-height:1.15;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.6)}
+.answers{display:flex;flex-direction:column;gap:8px}
 .ans{
-  width:100%;min-height:78px;border-radius:22px;padding:6px 12px;
+  width:100%;min-height:74px;border-radius:22px;padding:6px 12px;
   font-family:Jua,sans-serif;font-size:27px;color:#2a1b06;
   background:linear-gradient(180deg,#fffdf6,#fbecc4);border:3px solid rgba(255,207,77,.78);
   box-shadow:0 8px 22px rgba(0,0,0,.42);
 }
 .ans.nope{animation:shk .45s ease}
 @keyframes shk{0%,100%{transform:none}20%{transform:translateX(-6px)}50%{transform:translateX(6px)}80%{transform:translateX(-3px)}}
-.qmsg{text-align:center;font-weight:900;font-size:19px;color:#ffe9b8;min-height:28px;margin:6px 0 0}
+.qmsg{text-align:center;font-weight:900;font-size:19px;color:#ffe9b8;min-height:24px;margin:4px 0 0}
+/* v4.5: after the right answer the reward card takes the message slot — no empty gap, no yellow bar */
+.page.answered .qmsg{display:none}
 .reward{
   margin-top:2px;padding:12px 14px 14px;border-radius:24px;text-align:center;
   background:linear-gradient(180deg,#fff3c4,#ffcf4d);color:#3a1f00;border:3px solid #fff8d8;
@@ -346,7 +350,6 @@ h1{
       <div class="kicker">Toriya Kids · Episode 1</div>
       <h1>The Lost<br>Star Piece</h1>
       <div class="csub">A funny read-along storybook</div>
-      <div class="goldbadge" id="coverStar" hidden>⭐ Golden Reader Star</div>
       <button class="bigstart" id="start" data-act="start">▶ Start the Story</button>
       <p class="hint">5 scenes · 35 funny lines · read-along voices</p>
     </div>
@@ -363,7 +366,6 @@ h1{
     <div class="quizwrap">
       <div class="qhead">🎉 The End! One tiny quiz</div>
       <h2 class="question" id="question">Who found the glowing star piece?</h2>
-      <div class="earnedstrip" id="earnedStrip" hidden>⭐ Golden Reader Star · You earned it!</div>
       <div class="answers" id="answers">
         <button class="ans" id="ansA" data-act="ans" data-ans="a">🐿️🦕 Tori &amp; Dino</button>
         <button class="ans" id="ansB" data-act="ans" data-ans="b">🐱 A sleepy cat</button>
@@ -831,8 +833,7 @@ function hasStar(){
   try{ return localStorage.getItem(STAR_KEY) === '1'; }catch(e){ return false; }
 }
 function paintQuiz(){
-  const got = hasStar();
-  document.getElementById('earnedStrip').hidden = !got;
+  document.getElementById('page-6').classList.remove('answered');
   document.getElementById('answers').style.display = '';
   document.getElementById('reward').hidden = true;
   document.getElementById('qmsg').textContent = '';
@@ -847,19 +848,15 @@ function answerQuiz(which){
     const reward = document.getElementById('reward');
     reward.hidden = false;
     document.getElementById('qmsg').textContent = '';
-    document.getElementById('earnedStrip').hidden = false;
+    document.getElementById('page-6').classList.add('answered');
     try{ reward.scrollIntoView({block:'nearest'}); }catch(e){}
     burstAt(reward, 26);
     ting(); setTimeout(ting, 260);
-    paintCoverBadge();
   } else {
     const b = document.getElementById('ansB');
     b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope');
     document.getElementById('qmsg').textContent = 'Oops! Try again! You can do it!';
   }
-}
-function paintCoverBadge(){
-  document.getElementById('coverStar').hidden = !hasStar();
 }
 
 /* ─────────── bedtime audio (whole story, screen-free) ─────────── */
@@ -946,7 +943,6 @@ function enterPage(i){
     if(i < 5) setTimeout(()=>{ if(state.page === i) loadVideo(i + 1); }, 2200);
   }
   if(i === 6) paintQuiz();
-  if(i === 0) paintCoverBadge();
   try{ window.scrollTo(0, 0); }catch(e){}
   try{ if(document.scrollingElement) document.scrollingElement.scrollTop = 0; }catch(e){}
 }
@@ -1120,7 +1116,6 @@ document.addEventListener('touchend', e=>{
   setBgm(false);
   speedIdx = loadSpeed();
   applySpeed();
-  paintCoverBadge();
   go(0);
 })();
 </script>
